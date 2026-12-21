@@ -8,8 +8,8 @@ struct ScoringGuide: View {
                 LabeledContent("큰 실수", value: "−0.3점")
             }
             Section("표현력 · 6.0점") {
-                ForEach(["속도와 힘", "조화", "기의 표현"], id: \.self) { title in
-                    LabeledContent(title, value: "최대 2.0점")
+                ForEach(Criterion.allCases, id: \.self) { criterion in
+                    LabeledContent(criterion.rawValue, value: "최대 2.0점")
                 }
             }
             Section {

@@ -6,7 +6,18 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		B5EFE7D54EDBD3988119CFCF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0FBC605E986C826479FA9E22 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FABB52DF83ED801BDEA9D6BF;
+			remoteInfo = PoomsaeMaster;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		004A158C097E2824AB520825 /* PoomsaeMasterTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PoomsaeMasterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2516DB21F3C833B09F9CB8CB /* PoomsaeMaster.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PoomsaeMaster.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -20,6 +31,15 @@
 			path = PoomsaeMaster;
 			sourceTree = "<group>";
 		};
+		E669BC2A6A133BD4B69583EA /* PoomsaeMasterTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = PoomsaeMasterTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXGroup section */
@@ -27,6 +47,7 @@
 			isa = PBXGroup;
 			children = (
 				C85020E62381098C63C69510 /* PoomsaeMaster */,
+				E669BC2A6A133BD4B69583EA /* PoomsaeMasterTests */,
 				E2FE43F564DE793898677937 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -35,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				2516DB21F3C833B09F9CB8CB /* PoomsaeMaster.app */,
+				004A158C097E2824AB520825 /* PoomsaeMasterTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -42,6 +64,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		6CAA86E950381087055FDD6F /* PoomsaeMasterTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2747E652B983F3661FB0E1CC /* Build configuration list for PBXNativeTarget "PoomsaeMasterTests" */;
+			buildPhases = (
+				6132FFF7E375FD41D01B6B4B /* Sources */,
+				9DAA18440DCE78D79518BD98 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F0B6454521F8599937F506B7 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E669BC2A6A133BD4B69583EA /* PoomsaeMasterTests */,
+			);
+			name = PoomsaeMasterTests;
+			packageProductDependencies = (
+			);
+			productName = PoomsaeMasterTests;
+			productReference = 004A158C097E2824AB520825 /* PoomsaeMasterTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		FABB52DF83ED801BDEA9D6BF /* PoomsaeMaster */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 6C25AF47778AA4701C2811E1 /* Build configuration list for PBXNativeTarget "PoomsaeMaster" */;
@@ -89,12 +133,20 @@
 			projectRoot = "";
 			targets = (
 				FABB52DF83ED801BDEA9D6BF /* PoomsaeMaster */,
+				6CAA86E950381087055FDD6F /* PoomsaeMasterTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		030A2C99E47FA7141BD271B9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9DAA18440DCE78D79518BD98 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -111,7 +163,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6132FFF7E375FD41D01B6B4B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F0B6454521F8599937F506B7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FABB52DF83ED801BDEA9D6BF /* PoomsaeMaster */;
+			targetProxy = B5EFE7D54EDBD3988119CFCF /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		17C46358C72B256296A38A8E /* Release */ = {
@@ -133,6 +200,22 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
+		};
+		260CE7B7068FE6AD99F678EB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.PoomsaeMasterTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PoomsaeMaster.app/PoomsaeMaster";
+			};
+			name = Debug;
 		};
 		3BE8594CA37F9A6269E4EF9B /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -283,9 +366,34 @@
 			};
 			name = Release;
 		};
+		CFD50269E65607D2BD4139B4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.PoomsaeMasterTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PoomsaeMaster.app/PoomsaeMaster";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		2747E652B983F3661FB0E1CC /* Build configuration list for PBXNativeTarget "PoomsaeMasterTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				260CE7B7068FE6AD99F678EB /* Debug */,
+				CFD50269E65607D2BD4139B4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		6C25AF47778AA4701C2811E1 /* Build configuration list for PBXNativeTarget "PoomsaeMaster" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

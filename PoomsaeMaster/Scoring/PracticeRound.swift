@@ -1,0 +1,79 @@
+enum Side: CaseIterable {
+    case blue, red
+
+    var other: Self { self == .blue ? .red : .blue }
+    var name: String { self == .blue ? "청 선수" : "홍 선수" }
+}
+
+enum Criterion: String, CaseIterable {
+    case power = "속도와 힘"
+    case rhythm = "조화"
+    case energy = "기의 표현"
+}
+
+enum Deduction: Int, CaseIterable {
+    case small = 1
+    case large = 3
+}
+
+/// 한 심판이 한 품새를 채점한다. 점수는 모두 0.1점 단위 정수로 보관한다.
+struct Scorecard: Equatable {
+    static let markRange = 10...20
+
+    private(set) var deductions: [Deduction] = []
+    private(set) var confirmedNoDeduction = false
+    private(set) var marks: [Criterion: Int] = [:]
+
+    var accuracy: Int {
+        max(0, 40 - deductions.reduce(0) { $0 + $1.rawValue })
+    }
+
+    var accuracyReviewed: Bool { confirmedNoDeduction || !deductions.isEmpty }
+    var missing: [Criterion] { Criterion.allCases.filter { marks[$0] == nil } }
+
+    var presentation: Int? {
+        missing.isEmpty ? marks.values.reduce(0, +) : nil
+    }
+
+    var total: Int? {
+        guard accuracyReviewed, let presentation else { return nil }
+        return accuracy + presentation
+    }
+
+    mutating func confirmNoDeduction(_ confirmed: Bool) {
+        confirmedNoDeduction = confirmed && deductions.isEmpty
+    }
+
+    mutating func deduct(_ deduction: Deduction) {
+        guard accuracy > 0 else { return }
+        confirmedNoDeduction = false
+        deductions.append(deduction)
+    }
+
+    mutating func undoLastDeduction() {
+        _ = deductions.popLast()
+    }
+
+    mutating func setMark(_ mark: Int?, for criterion: Criterion) {
+        if let mark, !Self.markRange.contains(mark) { return }
+        marks[criterion] = mark
+    }
+}
+
+struct PracticeRound: Equatable {
+    private var blue = Scorecard()
+    private var red = Scorecard()
+
+    subscript(side: Side) -> Scorecard {
+        get { side == .blue ? blue : red }
+        set {
+            switch side {
+            case .blue: blue = newValue
+            case .red: red = newValue
+            }
+        }
+    }
+
+    var isComplete: Bool { blue.total != nil && red.total != nil }
+    var hasInput: Bool { self != PracticeRound() }
+}
