@@ -182,7 +182,7 @@ struct ScoreHomeView: View {
                             .monospacedDigit().fixedSize()
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(side.name), \(record.name(for: side)), \(record.round[side].total.map(points) ?? "—")점")
+                    .accessibilityLabel("\(side.playerLabel(record.name(for: side))), \(record.round[side].total.map(points) ?? "—")점")
                 }
             }
         }

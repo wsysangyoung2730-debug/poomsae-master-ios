@@ -15,6 +15,10 @@ extension Side {
         self == .blue ? Color(red: 0.03, green: 0.32, blue: 0.88) : Color(red: 0.81, green: 0.09, blue: 0.21)
     }
 
+    func playerLabel(_ player: String) -> String {
+        player == name ? name : "\(label) · \(player)"
+    }
+
     var label: String { self == .blue ? "청" : "홍" }
 }
 

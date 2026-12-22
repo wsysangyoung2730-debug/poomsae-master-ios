@@ -83,12 +83,19 @@ struct PracticeScoreView: View {
                     .font(.system(size: 16, weight: .heavy))
                     .frame(width: 30, height: 30)
                     .background(.white.opacity(0.18), in: Circle())
-                Text(setup.name(for: side)).font(.system(size: 17, weight: .bold))
+                Text(setup.name(for: side) == side.name ? "선수" : setup.name(for: side))
+                    .font(.system(size: 17, weight: .bold))
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
-                Text(card.total.map(points) ?? "—")
-                    .font(.system(size: 32, weight: .black, design: .rounded))
+                if card.total == nil {
+                    Text("최대").font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.85))
+                }
+                Text(points(card.total ?? card.maximumPossible))
+                    .font(.system(size: 31, weight: .black, design: .rounded))
                     .monospacedDigit()
+                    .fixedSize()
+                    .contentTransition(.numericText())
             }
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -100,8 +107,8 @@ struct PracticeScoreView: View {
                     .white.opacity(model.selected == side ? 0.8 : 0), lineWidth: 1.5)
             }
         }
-        .accessibilityLabel("\(side.label) \(setup.name(for: side))")
-        .accessibilityValue(card.total.map { points($0) + "점" } ?? "채점 중")
+        .accessibilityLabel(side.playerLabel(setup.name(for: side)))
+        .accessibilityValue(card.total.map { points($0) + "점" } ?? "채점 중, 최대 " + points(card.maximumPossible) + "점")
         .accessibilityAddTraits(model.selected == side ? .isSelected : [])
     }
 
@@ -177,7 +184,7 @@ struct PracticeScoreView: View {
                 ForEach(Side.allCases, id: \.self) { side in
                     let card = model.round[side]
                     VStack(spacing: 5) {
-                        Text("\(side.label)   \(setup.name(for: side))")
+                        Text(side.playerLabel(setup.name(for: side)))
                             .font(.headline)
                             .foregroundStyle(side.tint)
                         Text(card.total.map(points) ?? "—")
