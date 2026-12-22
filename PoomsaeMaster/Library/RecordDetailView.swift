@@ -93,7 +93,7 @@ struct RecordDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func scoreRow(_ title: String, value: (Scorecard) -> String) -> some View {
+    private func scoreRow(_ title: String, value: @escaping (Scorecard) -> String) -> some View {
         GridRow {
             Text(title).frame(maxWidth: .infinity, alignment: .leading)
             ForEach(Side.allCases, id: \.self) { side in
