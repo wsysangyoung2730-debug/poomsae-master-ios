@@ -1,270 +1,225 @@
 import SwiftUI
 
-private func points(_ tenths: Int) -> String {
-    "\(tenths / 10).\(tenths % 10)"
-}
-
-private extension Side {
-    var tint: Color { self == .blue ? .blue : .red }
-}
-
 @MainActor
 private final class PracticeSession: ObservableObject {
     @Published var round = PracticeRound()
     @Published var selected = Side.blue
+    @Published var clock = RoundClock()
     @Published var confirmingReset = false
+    @Published var confirmingExit = false
     @Published var showingResults = false
+    @Published var error: String?
 
     func reset() {
         round = PracticeRound()
         selected = .blue
+        clock = RoundClock()
     }
 }
 
 struct PracticeScoreView: View {
+    let setup: MatchSetup
+    let exit: () -> Void
+    let finish: (PracticeRound) throws -> Void
+    var finishTitle = "기록 저장"
     @StateObject private var model = PracticeSession()
-    @Environment(\.verticalSizeClass) private var height
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    private var card: Scorecard { model.round[model.selected] }
 
     var body: some View {
-        Group {
-            if height == .compact && !typeSize.isAccessibilitySize {
-                HStack(spacing: 0) {
-                    ScrollView {
-                        VStack(spacing: 12) {
-                            scoreboard
-                            action
-                        }
-                        .padding(.vertical, 8)
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .padding(.leading)
-                    .frame(maxWidth: 275)
-                    editor
-                }
-            } else {
-                VStack(spacing: 0) {
-                    if !typeSize.isAccessibilitySize {
-                        scoreboard.padding(.horizontal).padding(.top, 8)
-                    }
-                    editor
-                }
-            }
-        }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle("공인품새 연습")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                NavigationLink {
-                    ScoringGuide().navigationTitle("채점 기준")
-                } label: {
-                    Label("채점 기준", systemImage: "questionmark.circle")
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("초기화") { model.confirmingReset = true }
-                    .disabled(!model.round.hasInput)
-                    .confirmationDialog("두 선수의 채점을 모두 지울까요?",
-                                        isPresented: $model.confirmingReset, titleVisibility: .visible) {
-                        Button("모두 지우기", role: .destructive) {
-                            model.reset()
-                        }
-                        Button("취소", role: .cancel) {}
-                    }
-            }
-        }
-        .sheet(isPresented: $model.showingResults) {
-            NavigationStack {
-                PracticeResults(round: model.round)
-            }
-        }
-    }
-
-    private var scoreboard: some View {
-        let layout = typeSize.isAccessibilitySize || height == .compact
-            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            ForEach(Side.allCases, id: \.self) { side in
-                let active = model.selected == side
-                let value = model.round[side].total
-                Button {
-                    model.selected = side
-                } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(side.name).font(.headline)
-                            Spacer(minLength: 2)
-                            Image(systemName: active ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(side.tint)
-                        }
-                        Text(value.map { points($0) + "점" } ?? "미완료")
-                            .font(.title2.bold())
-                            .monospacedDigit()
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(active ? side.tint.opacity(0.12) : Color(.secondarySystemGroupedBackground),
-                                in: RoundedRectangle(cornerRadius: 18))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 18)
-                            .strokeBorder(side.tint, lineWidth: active ? 2 : 0)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(side.name)
-                .accessibilityValue(value.map { points($0) + "점" } ?? "채점 미완료")
-                .accessibilityAddTraits(active ? .isSelected : [])
-            }
-        }
-    }
-
-    private var editor: some View {
-        Form {
-            if typeSize.isAccessibilitySize {
-                Section { scoreboard }
-            }
-
-            Section {
-                HStack(spacing: 12) {
-                    ForEach(Deduction.allCases, id: \.self) { deduction in
-                        let count = card.deductions.filter { $0 == deduction }.count
-                        Button {
-                            model.round[model.selected].deduct(deduction)
-                        } label: {
-                            VStack(spacing: 4) {
-                                Text("−" + points(deduction.rawValue))
-                                    .font(.title.bold())
-                                Text("\(count)회").font(.subheadline)
-                            }
-                            .monospacedDigit()
-                            .frame(maxWidth: .infinity, minHeight: 60)
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(card.accuracy == 0)
-                        .accessibilityLabel("\(model.selected.name) \(points(deduction.rawValue))점 감점")
-                        .accessibilityValue("\(count)회")
-                    }
-                }
-
-                if let last = card.deductions.last {
-                    Button {
-                        model.round[model.selected].undoLastDeduction()
-                    } label: {
-                        Label("마지막 감점 취소 (−\(points(last.rawValue)))",
-                              systemImage: "arrow.uturn.backward")
-                    }
-                    .frame(minHeight: 44)
+        LandscapePad {
+            VStack(spacing: 6) {
+                if model.showingResults {
+                    review
                 } else {
-                    Toggle("감점 없음 확인", isOn: Binding(
-                        get: { card.confirmedNoDeduction },
-                        set: { model.round[model.selected].confirmNoDeduction($0) }
-                    ))
-                    .frame(minHeight: 44)
-                }
-            } header: {
-                scoreHeader("정확도", points(card.accuracy) + " / 4.0")
-            }
-
-            Section {
-                ForEach(Criterion.allCases, id: \.self) { criterion in
-                    Picker(criterion.rawValue, selection: Binding(
-                        get: { card.marks[criterion] },
-                        set: { model.round[model.selected].setMark($0, for: criterion) }
-                    )) {
-                        Text("미입력").tag(Int?.none)
-                        ForEach(Scorecard.markRange.reversed(), id: \.self) { mark in
-                            Text(points(mark)).tag(Optional(mark))
+                    HStack(spacing: 8) {
+                        board(.blue)
+                        timer
+                        board(.red)
+                    }
+                    HStack(spacing: 9) {
+                        GeometryReader { proxy in
+                            let width = max(104, proxy.size.width * 0.198)
+                            HStack(spacing: 9) {
+                                AccuracyBank(side: .blue, card: $model.round[.blue])
+                                    .frame(width: width)
+                                PresentationPad(round: $model.round, selected: $model.selected)
+                                AccuracyBank(side: .red, card: $model.round[.red])
+                                    .frame(width: width)
+                            }
                         }
                     }
-                    .pickerStyle(.menu)
-                    .frame(minHeight: 44)
-                }
-            } header: {
-                scoreHeader("표현력", card.presentation.map { points($0) + " / 6.0" } ?? "남은 항목 \(card.missing.count)개")
-            } footer: {
-                if !card.accuracyReviewed {
-                    Text("실수가 없었다면 ‘감점 없음 확인’을 켜 주세요.")
+                    tools
                 }
             }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .lineLimit(1)
+            .buttonStyle(.plain)
+            .foregroundStyle(.white)
+        }
+        .alert("채점을 그만할까요?", isPresented: $model.confirmingExit) {
+            Button("계속 채점", role: .cancel) {}
+            Button("저장하지 않고 나가기", role: .destructive, action: exit)
+        } message: {
+            Text("지금 입력한 청·홍 점수는 사라집니다.")
+        }
+        .alert("처음부터 채점할까요?", isPresented: $model.confirmingReset) {
+            Button("취소", role: .cancel) {}
+            Button("초기화", role: .destructive) { model.reset() }
+        } message: {
+            Text("청·홍 점수와 타이머를 초기화합니다.")
+        }
+        .alert("기록을 저장할 수 없습니다", isPresented: Binding(
+            get: { model.error != nil }, set: { if !$0 { model.error = nil } }
+        )) {
+            Button("확인", role: .cancel) {}
+        } message: { Text(model.error ?? "") }
+    }
 
-            if height != .compact || typeSize.isAccessibilitySize {
-                Section {
-                    action.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                }
+    private func board(_ side: Side) -> some View {
+        let card = model.round[side]
+        return Button { model.selected = side } label: {
+            HStack(spacing: 8) {
+                Text(side.label)
+                    .font(.system(size: 16, weight: .heavy))
+                    .frame(width: 30, height: 30)
+                    .background(.white.opacity(0.18), in: Circle())
+                Text(setup.name(for: side)).font(.system(size: 17, weight: .bold))
+                    .minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+                Text(card.total.map(points) ?? "—")
+                    .font(.system(size: 32, weight: .black, design: .rounded))
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(LinearGradient(colors: [side.fill, side.fill.opacity(0.4)],
+                                       startPoint: .leading, endPoint: .trailing),
+                        in: RoundedRectangle(cornerRadius: 15))
+            .overlay {
+                RoundedRectangle(cornerRadius: 15).strokeBorder(
+                    .white.opacity(model.selected == side ? 0.8 : 0), lineWidth: 1.5)
             }
         }
-        .listSectionSpacing(16)
-        .tint(model.selected.tint)
+        .accessibilityLabel("\(side.label) \(setup.name(for: side))")
+        .accessibilityValue(card.total.map { points($0) + "점" } ?? "채점 중")
+        .accessibilityAddTraits(model.selected == side ? .isSelected : [])
     }
 
-    private func scoreHeader(_ category: String, _ value: String) -> some View {
-        HStack {
-            Text("\(model.selected.name) \(category)")
-            Spacer()
-            Text(value).monospacedDigit()
-        }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.primary)
-        .textCase(nil)
-    }
-
-    private var actionTitle: String {
-        if model.round.isComplete { return "연습 결과 보기" }
-        if !card.accuracyReviewed { return "정확도 확인 필요" }
-        if !card.missing.isEmpty { return "표현력 \(card.missing.count)개 미입력" }
-        return "\(model.selected.other.name) 채점하기"
-    }
-
-    private var action: some View {
-        Button {
-            if model.round.isComplete {
-                model.showingResults = true
-            } else {
-                model.selected = model.selected.other
+    private var timer: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { context in
+            let seconds = model.clock.seconds(at: context.date)
+            let running = model.clock.isRunning && seconds > 0
+            Button { model.clock.toggle(at: Date()) } label: {
+                VStack(spacing: 2) {
+                    Text(setup.poomsae).font(.system(size: 13, weight: .medium))
+                    HStack(spacing: 5) {
+                        Image(systemName: running ? "pause.fill" : "play.fill")
+                            .font(.system(size: 12))
+                        Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+                            .font(.system(size: 23, weight: .bold, design: .rounded)).monospacedDigit()
+                    }
+                    .foregroundStyle(seconds == 0 ? Side.red.tint : Color.pmAccent)
+                }
+                .frame(width: 106, height: 52)
+                .contentShape(Rectangle())
             }
-        } label: {
-            Text(actionTitle)
+            .accessibilityLabel("\(setup.poomsae) 타이머 " + (running ? "일시 정지" : "시작"))
+            .accessibilityValue("\(seconds)초")
+        }
+    }
+
+    private var tools: some View {
+        let card = model.round[model.selected]
+        let ready = model.round.isComplete
+        let next = model.selected.other
+        return HStack(spacing: 8) {
+            Button {
+                if model.round.hasInput { model.confirmingExit = true } else { exit() }
+            } label: {
+                Label("나가기", systemImage: "xmark")
+                    .frame(minWidth: 70, minHeight: 44)
+            }
+            Button { model.confirmingReset = true } label: {
+                Label("초기화", systemImage: "arrow.counterclockwise")
+                    .frame(minWidth: 76, minHeight: 44)
+            }
+            Spacer(minLength: 0)
+            if !card.accuracyReviewed {
+                Text("\(model.selected.label) 감점 또는 ‘감점 없음’을 선택하세요")
+                    .foregroundStyle(.secondary).minimumScaleFactor(0.65)
+            } else if !card.missing.isEmpty {
+                Text("\(model.selected.label) 표현력 \(card.missing.count)개 남음").foregroundStyle(.secondary)
+            }
+            Button {
+                if ready {
+                    if model.clock.isRunning && model.clock.seconds(at: Date()) > 0 {
+                        model.clock.toggle(at: Date())
+                    }
+                    model.showingResults = true
+                } else {
+                    model.selected = next
+                }
+            } label: {
+                Label(ready ? "결과 확인" : "\(next.label) 채점", systemImage: "arrow.right")
+                    .frame(minWidth: 120, minHeight: 44)
+                    .foregroundStyle(ready ? Color.pmBackground : .white)
+                    .background(ready ? Color.pmAccent : next.fill, in: Capsule())
+            }
+        }
+        .font(.system(size: 14, weight: .semibold))
+    }
+
+    private var review: some View {
+        VStack(spacing: 10) {
+            Text("\(setup.displayTitle)  ·  채점 결과")
                 .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.borderedProminent)
-        .tint(model.round.isComplete ? Color.accentColor : model.selected.other.tint)
-        .disabled(card.total == nil)
-    }
-}
-
-private struct PracticeResults: View {
-    let round: PracticeRound
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        List {
-            ForEach(Side.allCases, id: \.self) { side in
-                let card = round[side]
-                Section {
-                    LabeledContent("정확도", value: points(card.accuracy))
-                    LabeledContent("표현력", value: card.presentation.map(points) ?? "미입력")
-                    LabeledContent("합계", value: card.total.map(points) ?? "미완료")
-                        .font(.title2.bold())
-                } header: {
-                    Text(side.name).font(.headline).foregroundStyle(side.tint)
+            HStack(spacing: 12) {
+                ForEach(Side.allCases, id: \.self) { side in
+                    let card = model.round[side]
+                    VStack(spacing: 5) {
+                        Text("\(side.label)   \(setup.name(for: side))")
+                            .font(.headline)
+                            .foregroundStyle(side.tint)
+                        Text(card.total.map(points) ?? "—")
+                            .font(.system(size: 46, weight: .black, design: .rounded))
+                        HStack {
+                            Text("정확도  \(points(card.accuracy))")
+                            Text("표현력  \(card.presentation.map(points) ?? "—")")
+                        }
+                        .font(.system(size: 16, weight: .bold))
+                        Divider()
+                        ForEach(Criterion.allCases, id: \.self) { criterion in
+                            HStack {
+                                Text(criterion.rawValue).foregroundStyle(.secondary)
+                                Spacer()
+                                Text(card.marks[criterion].map(points) ?? "—")
+                            }
+                            .font(.system(size: 13, weight: .medium))
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(side.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 20))
                 }
             }
-            Text("한 심판의 연습 점수입니다. 본부로 전송되지 않으며 앱을 종료하면 사라집니다.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        .monospacedDigit()
-        .navigationTitle("연습 결과")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("닫기") { dismiss() }
+            .monospacedDigit()
+            HStack {
+                Button("점수 수정") { model.showingResults = false }
+                    .frame(minWidth: 110, minHeight: 44)
+                Spacer()
+                Button {
+                    do { try finish(model.round) }
+                    catch { model.error = error.localizedDescription }
+                } label: {
+                    Label(finishTitle, systemImage: "checkmark")
+                        .foregroundStyle(Color.pmBackground)
+                        .frame(minWidth: 155, minHeight: 44)
+                        .background(Color.pmAccent, in: Capsule())
+                }
+                .disabled(!model.round.isComplete)
             }
+            .font(.system(size: 16, weight: .bold))
         }
+        .padding(8)
     }
 }
