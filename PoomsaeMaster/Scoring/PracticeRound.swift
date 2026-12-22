@@ -1,28 +1,35 @@
-enum Side: CaseIterable {
+enum Side: String, CaseIterable, Codable, Sendable {
     case blue, red
 
     var other: Self { self == .blue ? .red : .blue }
     var name: String { self == .blue ? "청 선수" : "홍 선수" }
 }
 
-enum Criterion: String, CaseIterable {
+enum Criterion: String, CaseIterable, Codable, Sendable {
     case power = "속도와 힘"
     case rhythm = "조화"
     case energy = "기의 표현"
 }
 
-enum Deduction: Int, CaseIterable {
+enum Deduction: Int, CaseIterable, Codable, Sendable {
     case small = 1
     case large = 3
 }
 
 /// 한 심판이 한 품새를 채점한다. 점수는 모두 0.1점 단위 정수로 보관한다.
-struct Scorecard: Equatable {
+struct Scorecard: Equatable, Codable, Sendable {
     static let markRange = 10...20
 
     private(set) var deductions: [Deduction] = []
     private(set) var confirmedNoDeduction = false
     private(set) var marks: [Criterion: Int] = [:]
+
+    // 저장 파일과 다른 기기에서 받은 점수도 입력 화면과 같은 제약을 따른다.
+    var isValid: Bool {
+        guard deductions.count <= 40, !confirmedNoDeduction || deductions.isEmpty,
+              marks.values.allSatisfy(Self.markRange.contains) else { return false }
+        return deductions.dropLast().reduce(0) { $0 + $1.rawValue } < 40
+    }
 
     var accuracy: Int {
         max(0, 40 - deductions.reduce(0) { $0 + $1.rawValue })
@@ -50,6 +57,10 @@ struct Scorecard: Equatable {
         deductions.append(deduction)
     }
 
+    mutating func undo(_ deduction: Deduction) {
+        if let index = deductions.lastIndex(of: deduction) { deductions.remove(at: index) }
+    }
+
     mutating func undoLastDeduction() {
         _ = deductions.popLast()
     }
@@ -60,7 +71,7 @@ struct Scorecard: Equatable {
     }
 }
 
-struct PracticeRound: Equatable {
+struct PracticeRound: Equatable, Codable, Sendable {
     private var blue = Scorecard()
     private var red = Scorecard()
 
@@ -74,6 +85,7 @@ struct PracticeRound: Equatable {
         }
     }
 
+    var isValid: Bool { blue.isValid && red.isValid }
     var isComplete: Bool { blue.total != nil && red.total != nil }
     var hasInput: Bool { self != PracticeRound() }
 }
