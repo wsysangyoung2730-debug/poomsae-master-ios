@@ -29,6 +29,26 @@ final class PadTests: XCTestCase {
         }
     }
 
+    func testLiveCeilingDoesNotCompleteMissingInput() {
+        var card = Scorecard()
+        XCTAssertEqual(card.maximumPossible, 100)
+        card.deduct(.large)
+        XCTAssertEqual(card.maximumPossible, 97)
+        card.setMark(18, for: .power)
+        XCTAssertEqual(card.maximumPossible, 95)
+        card.undo(.large)
+        XCTAssertEqual(card.maximumPossible, 98)
+        card.setMark(17, for: .energy)
+        card.setMark(19, for: .rhythm)
+        XCTAssertEqual(card.maximumPossible, 94)
+        XCTAssertNil(card.total)
+        card.confirmNoDeduction(true)
+        XCTAssertEqual(card.total, card.maximumPossible)
+        card.setMark(nil, for: .energy)
+        XCTAssertNil(card.total)
+        XCTAssertEqual(card.maximumPossible, 97)
+    }
+
     func testTimerPauseResumeAndRestart() {
         let now = Date()
         var clock = RoundClock()
