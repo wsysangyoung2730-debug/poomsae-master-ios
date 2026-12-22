@@ -1,13 +1,5 @@
 import SwiftUI
 
-private func points(_ tenths: Int) -> String {
-    "\(tenths / 10).\(tenths % 10)"
-}
-
-private extension Side {
-    var tint: Color { self == .blue ? .blue : .red }
-}
-
 @MainActor
 private final class PracticeSession: ObservableObject {
     @Published var round = PracticeRound()
