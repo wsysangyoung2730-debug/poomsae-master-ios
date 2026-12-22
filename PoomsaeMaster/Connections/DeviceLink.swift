@@ -26,6 +26,7 @@ final class DeviceLink: ObservableObject {
     private var browser: NWBrowser?
     private var addresses: [String: NWEndpoint] = [:]
     private var connection: NWConnection?
+    private var discoveryTimeout: Task<Void, Never>?
     private var handshakeTimeout: Task<Void, Never>?
     private var receiptTimeout: Task<Void, Never>?
     private var decisionTimeout: Task<Void, Never>?
@@ -36,7 +37,8 @@ final class DeviceLink: ObservableObject {
     }
 
     var statusText: String {
-        switch phase {
+        if incoming != nil { return "기록 수신 요청" }
+        return switch phase {
         case .idle: "연결 안 됨"
         case .hosting: "연결 대기 중"
         case .browsing: "기기 찾는 중"
@@ -66,9 +68,9 @@ final class DeviceLink: ObservableObject {
         let key = Data(code.utf8).withUnsafeBytes { DispatchData(bytes: $0) }
         let identity = Data("pm-score-v1".utf8).withUnsafeBytes { DispatchData(bytes: $0) }
         sec_protocol_options_add_pre_shared_key(tls.securityProtocolOptions, key as __DispatchData, identity as __DispatchData)
-        sec_protocol_options_append_tls_ciphersuite(
-            tls.securityProtocolOptions, tls_ciphersuite_t(rawValue: TLS_PSK_WITH_AES_128_GCM_SHA256)!
-        )
+        if let suite = tls_ciphersuite_t(rawValue: TLS_PSK_WITH_AES_128_GCM_SHA256) {
+            sec_protocol_options_append_tls_ciphersuite(tls.securityProtocolOptions, suite)
+        }
         let parameters = NWParameters(tls: tls)
         parameters.includePeerToPeer = true
         return parameters
@@ -77,7 +79,7 @@ final class DeviceLink: ObservableObject {
     func host() {
         guard phase == .idle else { return }
         notice = nil
-        let code = String((0..<16).map { _ in Self.alphabet.randomElement()! })
+        let code = String((0..<16).compactMap { _ in Self.alphabet.randomElement() })
         do {
             let server = try NWListener(using: parameters(code))
             listener = server
@@ -103,6 +105,7 @@ final class DeviceLink: ObservableObject {
                 }
             }
             phase = .hosting(code)
+            expireDiscovery()
             server.start(queue: .main)
         } catch {
             stop(Self.networkHint)
@@ -140,6 +143,7 @@ final class DeviceLink: ObservableObject {
             }
         }
         phase = .browsing
+        expireDiscovery()
         search.start(queue: .main)
     }
 
@@ -148,7 +152,7 @@ final class DeviceLink: ObservableObject {
     }
 
     func join(_ name: String, code: String) {
-        guard phase == .browsing, let endpoint = addresses[name], code.count == 16 else { return }
+        guard phase == .browsing, let endpoint = addresses[name], code.count == 16, code == Self.normalize(code) else { return }
         begin(NWConnection(to: endpoint, using: parameters(code)), destination: name)
     }
 
@@ -167,6 +171,14 @@ final class DeviceLink: ObservableObject {
                 guard let self, let channel, self.connection === channel else { return }
                 switch state {
                 case .ready:
+                    // 연결 코드로 인증된 세션에서만 기기 번호와 기록을 교환한다.
+                    guard let tls = channel.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata,
+                          sec_protocol_metadata_get_negotiated_tls_ciphersuite(
+                              tls.securityProtocolMetadata
+                          ).rawValue == TLS_PSK_WITH_AES_128_GCM_SHA256 else {
+                        self.stop("연결 코드를 확인할 수 없어요. 두 기기에서 다시 시도해 주세요.")
+                        return
+                    }
                     if destination != nil { self.write(.hello(self.localName)) }
                     self.read(channel, destination: destination)
                 case .failed, .cancelled: self.connectionLost()
@@ -288,7 +300,16 @@ final class DeviceLink: ObservableObject {
         write(.receipt(incoming.id, result))
     }
 
+    private func expireDiscovery() {
+        discoveryTimeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(180))
+            guard !Task.isCancelled else { return }
+            self?.stop("기기 탐색 시간이 지났어요. 다시 시작해 주세요.")
+        }
+    }
+
     private func stopDiscovery() {
+        discoveryTimeout?.cancel()
         listener?.cancel()
         listener = nil
         browser?.cancel()

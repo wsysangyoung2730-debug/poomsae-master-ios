@@ -40,6 +40,26 @@ final class ConnectionTests: XCTestCase {
         XCTAssertEqual(transfer.store { _ in XCTFail("미완료 기록 저장 시도") }, .failed)
     }
 
+    func testRejectsRemoteFolderAssignment() throws {
+        struct RemoteTransfer: Encodable {
+            let id = UUID()
+            let record: ScoreRecord
+        }
+        let payload = try JSONEncoder().encode(RemoteTransfer(record: result()))
+        let foreign = try JSONDecoder().decode(ScoreTransfer.self, from: payload)
+        let bytes = try JSONEncoder().encode(LinkPacket.record(foreign))
+        XCTAssertNil(LinkPacket.decode(bytes))
+        XCTAssertEqual(foreign.store { _ in XCTFail("상대 기기의 폴더를 지정할 수 없음") }, .failed)
+    }
+
+    func testReceiptsKeepSeparateTransferIDs() throws {
+        for status in [ScoreTransfer.Status.saved, .declined, .failed] {
+            let id = UUID()
+            let receipt = LinkPacket.receipt(id, status)
+            XCTAssertEqual(LinkPacket.decode(try JSONEncoder().encode(receipt)), receipt)
+        }
+    }
+
     func testReceiptRequiresSuccessfulPersistence() {
         let transfer = ScoreTransfer(record: result())
         XCTAssertEqual(transfer.store(using: nil), .failed)
