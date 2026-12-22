@@ -80,6 +80,19 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(library.folders.map(\.name), ["Final"])
     }
 
+    func testMovingIntoNewFolderSavesBothChangesOrNeither() throws {
+        let url = try temporaryArchive()
+        let library = ScoreLibrary(fileURL: url)
+        let item = record()
+        try library.save(item)
+        XCTAssertThrowsError(try library.createFolder("새 폴더", moving: UUID()))
+        XCTAssertTrue(library.folders.isEmpty)
+        let folderID = try library.createFolder("새 폴더", moving: item.id)
+        let reloaded = ScoreLibrary(fileURL: url)
+        XCTAssertEqual(reloaded.folders.map(\.id), [folderID])
+        XCTAssertEqual(reloaded.records.first?.folderID, folderID)
+    }
+
     func testUnreadableArchiveCannotBeOverwritten() throws {
         let url = try temporaryArchive()
         let damaged = Data("invalid".utf8)

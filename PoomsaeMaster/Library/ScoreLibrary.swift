@@ -24,6 +24,14 @@ final class ScoreLibrary: ObservableObject {
             }
         }
 
+        mutating func move(_ recordID: UUID, to folderID: UUID?) throws {
+            try checkDestination(folderID)
+            guard let index = records.firstIndex(where: { $0.id == recordID }) else {
+                throw LibraryError.recordMissing
+            }
+            records[index].folderID = folderID
+        }
+
         func checkDestination(_ id: UUID?) throws {
             if let id, !folders.contains(where: { $0.id == id }) {
                 throw LibraryError.folderMissing
@@ -79,10 +87,17 @@ final class ScoreLibrary: ObservableObject {
 
     @discardableResult
     func createFolder(_ name: String) throws -> UUID {
+        try createFolder(name, moving: nil)
+    }
+
+    func createFolder(_ name: String, moving recordID: UUID?) throws -> UUID {
         let folder = ScoreFolder(id: UUID(), name: name.trimmingCharacters(in: .whitespacesAndNewlines))
         try update { archive in
             try archive.checkFolder(folder)
             archive.folders.insert(folder, at: 0)
+            if let recordID {
+                try archive.move(recordID, to: folder.id)
+            }
         }
         return folder.id
     }
@@ -109,13 +124,7 @@ final class ScoreLibrary: ObservableObject {
     }
 
     func move(_ recordID: UUID, to folderID: UUID?) throws {
-        try update { archive in
-            try archive.checkDestination(folderID)
-            guard let index = archive.records.firstIndex(where: { $0.id == recordID }) else {
-                throw LibraryError.recordMissing
-            }
-            archive.records[index].folderID = folderID
-        }
+        try update { try $0.move(recordID, to: folderID) }
     }
 
     func deleteRecord(_ id: UUID) throws {
