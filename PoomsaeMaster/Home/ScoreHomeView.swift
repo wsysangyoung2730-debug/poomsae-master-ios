@@ -3,7 +3,7 @@ import SwiftUI
 struct ScoreHomeView: View {
     @ObservedObject var library: ScoreLibrary
     let connected: Bool
-    let devices: () -> Void
+    let devices: (() -> Void)?
     let showLibrary: () -> Void
     let start: (MatchSetup) -> Void
     let send: ((ScoreRecord) -> Void)?
@@ -71,20 +71,22 @@ struct ScoreHomeView: View {
                 .lineLimit(1).minimumScaleFactor(0.68)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            Button(action: devices) {
-                ViewThatFits(in: .horizontal) {
-                    Label(connected ? "연결됨" : "기기 연결", systemImage: "antenna.radiowaves.left.and.right")
-                        .fixedSize()
-                    Image(systemName: "antenna.radiowaves.left.and.right")
+            if let devices {
+                Button(action: devices) {
+                    ViewThatFits(in: .horizontal) {
+                        Label(connected ? "연결됨" : "기기 연결", systemImage: "antenna.radiowaves.left.and.right")
+                            .fixedSize()
+                        Image(systemName: "antenna.radiowaves.left.and.right")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(connected ? Color.pmAccent : .white)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 9)
+                    .background(connected ? Color.pmAccent.opacity(0.12) : Color.pmPanel, in: Capsule())
+                    .frame(minWidth: 44, minHeight: 44)
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(connected ? Color.pmAccent : .white)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 9)
-                .background(connected ? Color.pmAccent.opacity(0.12) : Color.pmPanel, in: Capsule())
-                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityLabel(connected ? "연결된 기기 관리" : "기기 연결")
             }
-            .accessibilityLabel(connected ? "연결된 기기 관리" : "기기 연결")
         }
     }
 
