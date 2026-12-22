@@ -42,6 +42,11 @@ struct Scorecard: Equatable, Codable, Sendable {
         missing.isEmpty ? marks.values.reduce(0, +) : nil
     }
 
+    /// 전광판의 입력 중 상한. 저장·전송은 반드시 total로 판별한다.
+    var maximumPossible: Int {
+        accuracy + Criterion.allCases.reduce(0) { $0 + (marks[$1] ?? Self.markRange.upperBound) }
+    }
+
     var total: Int? {
         guard accuracyReviewed, let presentation else { return nil }
         return accuracy + presentation
