@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_pm-score._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>주변의 품새 마스터 기기를 찾아 연결하고, 선택한 경기의 선수 이름과 채점 결과를 서로 주고받습니다.</string>
+</dict>
+</plist>
