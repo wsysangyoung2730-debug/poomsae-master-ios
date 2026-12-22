@@ -22,6 +22,8 @@ final class DeviceLink: ObservableObject {
 
     var receive: ((ScoreRecord) throws -> Void)?
     let localName = "PM-\(Int.random(in: 1000...9999))"
+    private let loopbackOnly: Bool
+    private(set) var loopbackPort: NWEndpoint.Port?
     private var listener: NWListener?
     private var browser: NWBrowser?
     private var addresses: [String: NWEndpoint] = [:]
@@ -30,6 +32,10 @@ final class DeviceLink: ObservableObject {
     private var handshakeTimeout: Task<Void, Never>?
     private var receiptTimeout: Task<Void, Never>?
     private var decisionTimeout: Task<Void, Never>?
+
+    init(loopbackOnly: Bool = false) {
+        self.loopbackOnly = loopbackOnly
+    }
 
     var isConnected: Bool {
         if case .connected = phase { return true }
@@ -72,7 +78,11 @@ final class DeviceLink: ObservableObject {
             sec_protocol_options_append_tls_ciphersuite(tls.securityProtocolOptions, suite)
         }
         let parameters = NWParameters(tls: tls)
-        parameters.includePeerToPeer = true
+        if loopbackOnly {
+            parameters.requiredInterfaceType = .loopback
+        } else {
+            parameters.includePeerToPeer = true
+        }
         return parameters
     }
 
@@ -83,7 +93,9 @@ final class DeviceLink: ObservableObject {
         do {
             let server = try NWListener(using: parameters(code))
             listener = server
-            server.service = .init(name: localName, type: Self.service)
+            if !loopbackOnly {
+                server.service = .init(name: localName, type: Self.service)
+            }
             server.newConnectionHandler = { [weak self, weak server] next in
                 Task { @MainActor in
                     guard let self, let server, self.listener === server, self.connection == nil else {
@@ -99,7 +111,9 @@ final class DeviceLink: ObservableObject {
                     switch state {
                     case .failed: self.stop(Self.networkHint)
                     case .waiting: self.notice = Self.networkHint
-                    case .ready: self.notice = nil
+                    case .ready:
+                        if self.loopbackOnly { self.loopbackPort = server.port }
+                        self.notice = nil
                     default: break
                     }
                 }
@@ -112,9 +126,18 @@ final class DeviceLink: ObservableObject {
         }
     }
 
-    func browse() {
+    func browse(localPeer: DeviceLink? = nil) {
         guard phase == .idle else { return }
         notice = nil
+        // 루프백에서는 Bonjour 탐색만 생략한다. 연결 코드, TLS, 수락과 접수 처리는 동일하다.
+        if loopbackOnly {
+            guard let localPeer, let port = localPeer.loopbackPort else { return }
+            addresses[localPeer.localName] = .hostPort(host: .ipv4(.loopback), port: port)
+            nearby = [localPeer.localName]
+            phase = .browsing
+            expireDiscovery()
+            return
+        }
         let parameters = NWParameters()
         parameters.includePeerToPeer = true
         let search = NWBrowser(for: .bonjour(type: Self.service, domain: nil), using: parameters)
@@ -312,6 +335,7 @@ final class DeviceLink: ObservableObject {
         discoveryTimeout?.cancel()
         listener?.cancel()
         listener = nil
+        loopbackPort = nil
         browser?.cancel()
         browser = nil
         addresses.removeAll()

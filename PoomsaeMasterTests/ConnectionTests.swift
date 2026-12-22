@@ -14,6 +14,60 @@ final class ConnectionTests: XCTestCase {
                            poomsae: "태극 1장", round: round, folderID: UUID())
     }
 
+    #if os(iOS)
+    @MainActor
+    func testLoopbackAcceptsAndAcknowledgesOnlyAfterSave() async throws {
+        let host = DeviceLink(loopbackOnly: true)
+        let guest = DeviceLink(loopbackOnly: true)
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString + ".json")
+        let library = ScoreLibrary(fileURL: file)
+        host.receive = { try library.save($0) }
+        defer {
+            guest.disconnect()
+            host.disconnect()
+            try? FileManager.default.removeItem(at: file)
+        }
+
+        @MainActor
+        func waitFor(_ stage: String, until condition: () -> Bool) async throws {
+            let deadline = ContinuousClock.now + .seconds(8)
+            while !condition() {
+                if ContinuousClock.now >= deadline {
+                    XCTFail("\(stage) 시간 초과. 수신 \(host.notice ?? host.statusText), 송신 \(guest.notice ?? guest.statusText)")
+                    throw CancellationError()
+                }
+                try await Task.sleep(for: .milliseconds(25))
+            }
+        }
+
+        host.host()
+        try await waitFor("루프백 리스너 준비") { host.loopbackPort != nil }
+        guard case .hosting(let code) = host.phase else { return XCTFail("연결 코드 없음") }
+        guest.browse(localPeer: host)
+        guest.join(try XCTUnwrap(guest.nearby.first), code: code)
+        try await waitFor("연결 요청") { host.phase == .invited(guest.localName) }
+        XCTAssertFalse(guest.isConnected)
+        host.accept()
+        try await waitFor("연결 수락") { guest.phase == .connected(host.localName) }
+
+        let record = result()
+        guest.prepareToSend(record)
+        guest.send(record)
+        let transferID = try XCTUnwrap(guest.sending)
+        try await waitFor("채점 기록 수신") { host.incoming?.id == transferID }
+        XCTAssertTrue(library.records.isEmpty)
+        XCTAssertEqual(guest.sending, transferID)
+        host.respond(save: true)
+        try await waitFor("저장 응답") { guest.sending == nil }
+        XCTAssertTrue(guest.isConnected)
+        XCTAssertNil(guest.selection)
+        XCTAssertNil(host.incoming)
+        var expected = record
+        expected.folderID = nil
+        XCTAssertEqual(ScoreLibrary(fileURL: file).records, [expected])
+    }
+    #endif
+
     func testShareRemovesLocalFolderAndPreservesScores() throws {
         let record = result()
         let first = ScoreTransfer(record: record)
