@@ -1,0 +1,2 @@
+// Optional team override for local device and archive builds.
+#include? "Local.xcconfig"

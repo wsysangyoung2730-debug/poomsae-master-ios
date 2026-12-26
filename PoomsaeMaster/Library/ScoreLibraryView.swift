@@ -211,7 +211,7 @@ struct ScoreLibraryView: View {
                             Text(side == .blue ? "청" : "홍")
                                 .font(.caption.bold()).padding(4)
                                 .background(side.tint.opacity(0.55), in: RoundedRectangle(cornerRadius: 6))
-                            Text(record.name(for: side)).font(.subheadline).lineLimit(1)
+                            Text(record.playerNameBesideLabel(for: side)).font(.subheadline).lineLimit(1)
                             Spacer()
                             Text(record.round[side].total.map(points) ?? "—")
                                 .font(.system(.title3, design: .rounded, weight: .heavy)).monospacedDigit()
