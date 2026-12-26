@@ -26,6 +26,11 @@ struct ScoreRecord: Identifiable, Codable, Equatable, Sendable {
         side == .blue ? blueName : redName
     }
 
+    func playerNameBesideLabel(for side: Side) -> String {
+        let player = name(for: side)
+        return player == side.name ? "선수" : player
+    }
+
     // 네트워크와 디스크에서 복원한 값도 직접 입력한 기록과 같은 기준으로 검사한다.
     var isValid: Bool {
         round.isValid && round.isComplete

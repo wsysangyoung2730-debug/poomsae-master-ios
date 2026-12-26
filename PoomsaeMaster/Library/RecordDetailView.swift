@@ -80,7 +80,7 @@ struct RecordDetailView: View {
             Text(record.round[side].total.map(points) ?? "—")
                 .font(.system(.largeTitle, design: .rounded, weight: .heavy))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
-            Text(record.name(for: side)).font(.callout)
+            Text(record.playerNameBesideLabel(for: side)).font(.callout)
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

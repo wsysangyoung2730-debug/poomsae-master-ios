@@ -29,6 +29,14 @@ struct ScoreHomeView: View {
                         shortcuts
                     }
                     recent
+                    NavigationLink {
+                        PrivacyAndSupportView()
+                            .toolbar(.visible, for: .navigationBar)
+                    } label: {
+                        Label("개인정보 처리방침 및 지원", systemImage: "hand.raised")
+                            .font(.subheadline)
+                            .frame(minHeight: 44)
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 14)

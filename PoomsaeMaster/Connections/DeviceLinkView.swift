@@ -241,7 +241,7 @@ struct DeviceLinkView: View {
                 HStack {
                     Circle().fill(side.tint).frame(width: 9, height: 9)
                     Text(side == .blue ? "청" : "홍").bold()
-                    Text(record.name(for: side))
+                    Text(record.playerNameBesideLabel(for: side))
                     Spacer()
                     Text(record.round[side].total.map(points) ?? "—").monospacedDigit()
                 }

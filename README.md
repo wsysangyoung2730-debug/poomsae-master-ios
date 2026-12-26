@@ -30,7 +30,9 @@
 2. Xcode 16 이상에서 `PoomsaeMaster.xcodeproj`를 엽니다.
 3. `PoomsaeMaster` 스킴과 iOS 17 이상 iPhone 시뮬레이터를 선택하고 실행합니다.
 
-실제 기기에는 Signing & Capabilities에서 본인 팀과 사용 가능한 Bundle Identifier를 지정합니다. 저장소의 `com.example.PoomsaeMaster`는 개발용 예시입니다. 앱 설치에 필요한 개인 서명 설정은 커밋에서 제외합니다.
+출시용 번들 ID는 `com.sangyoungwoo.PoomsaeMaster`입니다. 실제 기기 빌드 시 저장소 루트의 `Local.xcconfig`에 `DEVELOPMENT_TEAM = 팀ID`를 지정합니다. 다른 팀에서 빌드할 경우에는 해당 팀에서 사용할 수 있는 번들 ID로 변경하세요. 개인 서명 정보는 커밋하지 않습니다.
+
+[사용 방법 및 지원](./SUPPORT.md) · [개인정보 처리방침](./PRIVACY.md)
 
 서명 없이 빌드만 확인하려면 다음 명령을 사용합니다.
 
