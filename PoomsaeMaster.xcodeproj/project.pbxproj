@@ -17,27 +17,19 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		004A158C097E2824AB520825 /* PoomsaeMasterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PoomsaeMasterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2516DB21F3C833B09F9CB8CB /* PoomsaeMaster.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PoomsaeMaster.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7EDABCD3474A82F450103E87 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
-		004A158C097E2824AB520825 /* PoomsaeMasterTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PoomsaeMasterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		2516DB21F3C833B09F9CB8CB /* PoomsaeMaster.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PoomsaeMaster.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		C85020E62381098C63C69510 /* PoomsaeMaster */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = PoomsaeMaster;
 			sourceTree = "<group>";
 		};
 		E669BC2A6A133BD4B69583EA /* PoomsaeMasterTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = PoomsaeMasterTests;
 			sourceTree = "<group>";
 		};
@@ -117,8 +109,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = F83F20E60E2E2F29F21D0C97 /* Build configuration list for PBXProject "PoomsaeMaster" */;
 			developmentRegion = ko;
