@@ -61,6 +61,14 @@ final class PadTests: XCTestCase {
         XCTAssertEqual(clock.seconds(at: now.addingTimeInterval(112)), 90)
     }
 
+    func testPlayerNameBesideSideLabel() {
+        let record = ScoreRecord(title: "연습", blueName: "청 선수", redName: "홍길동",
+                                 poomsae: "고려", round: PracticeRound())
+        XCTAssertEqual(record.playerNameBesideLabel(for: .blue), "선수")
+        XCTAssertEqual(record.playerNameBesideLabel(for: .red), "홍길동")
+        XCTAssertEqual(record.name(for: .blue), "청 선수")
+    }
+
     func testMatchDefaultsDoNotRequirePlayerNames() {
         var setup = MatchSetup()
         setup.blueName = "  "
